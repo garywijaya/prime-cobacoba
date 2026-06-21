@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Gigi 3D — Odontogram Interaktif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#221F18;
+    --ink-soft:#5A5448;
+    --enamel:#F7F2E6;
+    --enamel-card:#FFFCF4;
+    --enamel-dim:#ECE4D0;
+    --line:rgba(34,31,24,0.12);
+    --line-strong:rgba(34,31,24,0.22);
+    --stage-1:#0C2226;
+    --stage-2:#173A3F;
+    --teal:#3E8E89;
+    --teal-bright:#6FD3C7;
+    --teal-deep:#225957;
+    --rose:#C97B82;
+    --rose-dim:#A85F67;
+    --amber:#B6863C;
+    --amber-soft:#E4C381;
+    --radius-lg:18px;
+    --radius-md:12px;
+    --radius-sm:8px;
+    --shadow-card: 0 1px 2px rgba(34,31,24,0.06), 0 10px 30px -14px rgba(34,31,24,0.25);
+    font-size:16px;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--enamel);
+    color:var(--ink);
+    font-family:'Inter', system-ui, sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; margin:0; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  a{ color:inherit; }
+  button{ font-family:inherit; }
+
+  ::selection{ background:var(--teal-bright); color:var(--stage-1); }
+
+  /* ---------- layout shell ---------- */
+  #app{
+    max-width:1280px;
+    margin:0 auto;
+    padding:28px 20px 56px;
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin:0 0 8px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:18px; height:1px;
+    background:var(--amber);
+    display:inline-block;
+  }
+  header h1{
+    font-size:clamp(26px,4vw,38px);
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  header p.lede{
+    margin:8px 0 0;
+    max-width:46ch;
+    color:var(--ink-soft);
+    font-size:14.5px;
+  }
+  .legend{
+    display:flex;
+    gap:18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+  .legend span{ display:flex; align-items:center; gap:6px; }
+  .legend i{ width:9px; height:9px; border-radius:2px; display:inline-block; }
+
+  /* ---------- odontogram chart (signature element) ---------- */
+  .chart{
+    background:var(--enamel-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    padding:18px 18px 14px;
+  }
+  .chart-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .chart-head h2{ font-size:14px; font-weight:600; }
+  .chart-head .hint{
+    font-size:12px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .arch-row{
+    display:grid;
+    grid-template-columns:48px 1fr;
+    align-items:center;
+    gap:10px;
+  }
+  .arch-row + .arch-row{ margin-top:8px; }
+  .arch-row .axis-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:right;
+    letter-spacing:.04em;
+  }
+  .badge-track{
+    display:flex;
+    gap:5px;
+    overflow-x:auto;
+    padding:4px 2px 8px;
+    scrollbar-width:thin;
+  }
+  .badge-track::-webkit-scrollbar{ height:5px; }
+  .badge-track::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:4px; }
+
+  .tooth-badge{
+    flex:0 0 auto;
+    width:34px; height:34px;
+    border-radius:8px;
+    border:1px solid var(--line-strong);
+    background:var(--enamel);
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .tooth-badge:hover{ border-color:var(--teal); color:var(--teal-deep); transform:translateY(-1px); }
+  .tooth-badge[aria-pressed="true"]{
+    background:var(--teal-deep);
+    border-color:var(--teal-deep);
+    color:var(--enamel-card);
+    transform:translateY(-1px);
+  }
+  .tooth-badge:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:2px;
+  }
+  .midline-tick{
+    flex:0 0 auto;
+    width:1px;
+    align-self:stretch;
+    background:var(--line-strong);
+    margin:2px 4px;
+  }
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .seg{
+    display:inline-flex;
+    background:var(--enamel-dim);
+    border-radius:999px;
+    padding:3px;
+    gap:2px;
+  }
+  .seg button{
+    border:none;
+    background:transparent;
+    padding:7px 14px;
+    border-radius:999px;
+    font-size:12.5px;
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+  }
+  .seg button[aria-pressed="true"]{
+    background:var(--enamel-card);
+    color:var(--ink);
+    box-shadow:0 1px 3px rgba(34,31,24,0.18);
+  }
+  .seg button:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+
+  .toolbar .hint-text{
+    font-size:12px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .reset-btn{
+    border:1px solid var(--line-strong);
+    background:var(--enamel-card);
+    color:var(--ink);
+    padding:7px 13px;
+    border-radius:999px;
+    font-size:12.5px;
+    cursor:pointer;
+    font-family:'IBM Plex Mono', monospace;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .reset-btn:hover{ border-color:var(--teal); color:var(--teal-deep); }
+  .reset-btn:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+
+  /* ---------- main grid: stage + detail ---------- */
+  .stage-grid{
+    display:grid;
+    grid-template-columns:1.5fr 1fr;
+    gap:18px;
+    align-items:stretch;
+  }
+  @media (max-width:920px){
+    .stage-grid{ grid-template-columns:1fr; }
+  }
+
+  .stage{
+    position:relative;
+    border-radius:var(--radius-lg);
+    overflow:hidden;
+    background:radial-gradient(120% 110% at 50% 18%, var(--stage-2) 0%, var(--stage-1) 70%);
+    min-height:420px;
+    box-shadow:var(--shadow-card);
+    border:1px solid rgba(0,0,0,0.25);
+  }
+  .stage canvas{
+    width:100%; height:100%;
+    display:block;
+    touch-action:none;
+    cursor:grab;
+  }
+  .stage canvas:active{ cursor:grabbing; }
+  .stage-overlay{
+    position:absolute;
+    left:14px; bottom:12px;
+    color:rgba(247,242,230,0.78);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.02em;
+    pointer-events:none;
+    text-shadow:0 1px 3px rgba(0,0,0,0.4);
+  }
+  .stage-tag{
+    position:absolute;
+    right:14px; top:12px;
+    color:rgba(247,242,230,0.6);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    pointer-events:none;
+  }
+
+  /* ---------- detail panel ---------- */
+  .panel{
+    background:var(--enamel-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    min-height:420px;
+  }
+  .panel-top{
+    display:flex;
+    gap:16px;
+    align-items:center;
+  }
+  .mini-wrap{
+    flex:0 0 auto;
+    width:104px; height:104px;
+    border-radius:var(--radius-md);
+    background:radial-gradient(120% 120% at 50% 20%, var(--stage-2), var(--stage-1));
+    overflow:hidden;
+    border:1px solid rgba(0,0,0,0.25);
+  }
+  .mini-wrap canvas{ width:100%; height:100%; display:block; }
+  .panel-id{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--amber);
+    letter-spacing:.1em;
+    margin:0 0 4px;
+  }
+  .panel h3{
+    font-size:21px;
+    font-weight:600;
+  }
+  .panel .latin{
+    font-size:12.5px;
+    font-style:italic;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .panel-meta{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  .fact-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    overflow:hidden;
+  }
+  .fact{
+    background:var(--enamel-card);
+    padding:10px 12px;
+  }
+  .fact .k{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink-soft);
+    margin:0 0 3px;
+  }
+  .fact .v{
+    font-size:13.5px;
+    font-weight:500;
+  }
+
+  .panel-fungsi{
+    font-size:13.5px;
+    color:var(--ink);
+    background:var(--enamel-dim);
+    border-left:3px solid var(--teal);
+    padding:10px 13px;
+    border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  .panel-fungsi .k{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--teal-deep);
+    margin:0 0 4px;
+    display:block;
+  }
+  .panel-note{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-top:auto;
+    padding-top:10px;
+    border-top:1px dashed var(--line-strong);
+  }
+
+  footer{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    padding-top:6px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div>
+      <p class="eyebrow">Odontogram interaktif</p>
+      <h1>Atlas Gigi 3D</h1>
+      <p class="lede">Model 3D susunan gigi permanen manusia (32 gigi). Pilih gigi pada bagan di bawah, atau klik langsung pada model 3D, untuk melihat detail anatominya.</p>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--enamel-dim);border:1px solid var(--line-strong)"></i>Mahkota (enamel)</span>
+      <span><i style="background:var(--rose)"></i>Gusi</span>
+      <span><i style="background:var(--teal-bright)"></i>Gigi terpilih</span>
+    </div>
+  </header>
+
+  <!-- ODONTOGRAM CHART -->
+  <section class="chart" aria-label="Bagan odontogram">
+    <div class="chart-head">
+      <h2>Bagan Odontogram &middot; Notasi FDI</h2>
+      <span class="hint">ketuk nomor gigi untuk memilih</span>
+    </div>
+    <div class="arch-row">
+      <span class="axis-label">ATAS</span>
+      <div class="badge-track" id="rowUpper"></div>
+    </div>
+    <div class="arch-row">
+      <span class="axis-label">BAWAH</span>
+      <div class="badge-track" id="rowLower"></div>
+    </div>
+  </section>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="seg" id="archFilter" role="group" aria-label="Saring rahang yang ditampilkan">
+      <button data-arch="semua" aria-pressed="true">Semua</button>
+      <button data-arch="atas" aria-pressed="false">Rahang Atas</button>
+      <button data-arch="bawah" aria-pressed="false">Rahang Bawah</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span class="hint-text" id="dragHint">seret = putar &middot; scroll = zoom</span>
+      <button class="reset-btn" id="resetView">Tampilan Awal</button>
+    </div>
+  </div>
+
+  <!-- STAGE + PANEL -->
+  <div class="stage-grid">
+    <div class="stage" id="stageWrap">
+      <canvas id="mainCanvas"></canvas>
+      <div class="stage-tag">Rongga mulut &middot; tampilan terbuka</div>
+      <div class="stage-overlay" id="hoverLabel"></div>
+    </div>
+
+    <div class="panel" id="panel">
+      <div class="panel-top">
+        <div class="mini-wrap"><canvas id="miniCanvas"></canvas></div>
+        <div>
+          <p class="panel-id mono" id="pId">FDI —</p>
+          <h3 id="pName">—</h3>
+          <p class="latin" id="pLatin">—</p>
+        </div>
+      </div>
+      <p class="panel-meta" id="pMeta">—</p>
+
+      <div class="fact-grid">
+        <div class="fact"><p class="k">Jumlah akar</p><p class="v" id="pRoots">—</p></div>
+        <div class="fact"><p class="k">Jumlah cusp</p><p class="v" id="pCusps">—</p></div>
+        <div class="fact"><p class="k">Tipe gigi</p><p class="v" id="pType">—</p></div>
+        <div class="fact"><p class="k">Perkiraan erupsi</p><p class="v" id="pErupsi">—</p></div>
+      </div>
+
+      <div class="panel-fungsi">
+        <span class="k">Fungsi</span>
+        <span id="pFungsi">—</span>
+      </div>
+
+      <p class="panel-note">Kanan/kiri mengikuti sudut pandang pasien (konvensi klinis). Usia erupsi adalah perkiraan umum dan dapat bervariasi tiap individu.</p>
+    </div>
+  </div>
+
+  <footer>Model disederhanakan untuk tujuan pembelajaran &middot; dibuat dengan Three.js</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     1. DATA GIGI
+     ========================================================= */
+
+  // Nama & info per posisi (0 = paling tengah/midline ... 7 = paling belakang)
+  var POSISI = [
+    { name:"Gigi Seri Tengah",      latin:"Insisivus Sentral",        type:"incisor", typeLabel:"Gigi Seri (Insisivus)" },
+    { name:"Gigi Seri Samping",     latin:"Insisivus Lateral",        type:"incisor", typeLabel:"Gigi Seri (Insisivus)" },
+    { name:"Gigi Taring",           latin:"Kaninus",                  type:"canine",   typeLabel:"Gigi Taring (Kaninus)" },
+    { name:"Geraham Kecil Pertama", latin:"Premolar Pertama",         type:"premolar", typeLabel:"Gigi Geraham Kecil (Premolar)" },
+    { name:"Geraham Kecil Kedua",   latin:"Premolar Kedua",           type:"premolar", typeLabel:"Gigi Geraham Kecil (Premolar)" },
+    { name:"Geraham Besar Pertama", latin:"Molar Pertama",            type:"molar",    typeLabel:"Gigi Geraham Besar (Molar)" },
+    { name:"Geraham Besar Kedua",   latin:"Molar Kedua",              type:"molar",    typeLabel:"Gigi Geraham Besar (Molar)" },
+    { name:"Geraham Besar Ketiga",  latin:"Molar Ketiga / Gigi Bungsu",type:"molar",   typeLabel:"Gigi Geraham Besar (Molar)" }
+  ];
+
+  var FUNGSI = {
+    incisor:  "Memotong dan menggigit makanan saat kontak pertama, dibantu tepi insisalnya yang tipis dan tajam.",
+    canine:   "Mencengkeram dan merobek makanan berserat, berkat mahkota yang runcing dan akar tunggal yang panjang serta kuat.",
+    premolar: "Menjembatani fungsi gigi taring dan geraham besar — membantu merobek sekaligus mulai menggiling makanan.",
+    molar:    "Menggiling dan melumat makanan menjadi partikel halus sebelum ditelan, lewat permukaan oklusal lebar yang bercusp banyak."
+  };
+
+  var ERUPSI = [
+    { atas:"7–8 tahun",   bawah:"6–7 tahun"  },
+    { atas:"8–9 tahun",   bawah:"7–8 tahun"  },
+    { atas:"11–12 tahun", bawah:"9–10 tahun" },
+    { atas:"10–11 tahun", bawah:"10–12 tahun"},
+    { atas:"10–12 tahun", bawah:"11–12 tahun"},
+    { atas:"6–7 tahun",   bawah:"6–7 tahun"  },
+    { atas:"12–13 tahun", bawah:"11–13 tahun"},
+    { atas:"17–21 tahun", bawah:"17–21 tahun"}
+  ];
+
+  function jumlahAkar(idx, arch){
+    if(idx===3 && arch==="atas") return 2;
+    if(idx>=5 && arch==="atas") return 3;
+    if(idx>=5 && arch==="bawah") return 2;
+    return 1;
+  }
+  function labelAkar(idx, arch){
+    var n = jumlahAkar(idx, arch);
+    if(idx===2) return "1 akar (terpanjang di rongga mulut)";
+    if(idx===3 && arch==="atas") return "2 akar (bukal & palatal)";
+    if(idx>=5 && arch==="atas") return "3 akar (1 palatal, 2 bukal)";
+    if(idx>=5 && arch==="bawah") return "2 akar (mesial & distal)";
+    return n+" akar";
+  }
+  function jumlahCusp(idx){
+    if(idx<=1) return 0;
+    if(idx===2) return 1;
+    if(idx<=4) return 2;
+    return 4;
+  }
+  function labelCusp(idx){
+    if(idx<=1) return "Tidak bercusp — bertepi insisal";
+    if(idx===2) return "1 cusp (ujung runcing)";
+    if(idx<=4) return "2 cusp (bukal & palatal/lingual)";
+    if(idx===7) return "3–4 cusp (bervariasi)";
+    return "4–5 cusp";
+  }
+
+  // Susun 32 gigi dengan nomor FDI: kuadran 1=atas-kanan, 2=atas-kiri, 3=bawah-kiri, 4=bawah-kanan
+  var GIGI = {};      // id -> data
+  var GIGI_LIST = [];
+
+  function buatData(arch, side, quadrant){
+    for(var i=0;i<8;i++){
+      var id = quadrant*10 + (i+1);
+      var p = POSISI[i];
+      var data = {
+        id:id,
+        idx:i,
+        arch:arch,           // 'atas' | 'bawah'
+        side:side,            // 'kanan' | 'kiri'
+        name:p.name,
+        latin:p.latin,
+        type:p.type,
+        typeLabel:p.typeLabel,
+        fungsi:FUNGSI[p.type],
+        erupsi:ERUPSI[i][arch],
+        rootsLabel:labelAkar(i, arch),
+        cuspsLabel:labelCusp(i),
+        rootCount:jumlahAkar(i, arch),
+        cuspCount:jumlahCusp(i),
+        group:null,
+        materials:[]
+      };
+      GIGI[id] = data;
+      GIGI_LIST.push(data);
+    }
+  }
+  buatData("atas","kanan",1);
+  buatData("atas","kiri",2);
+  buatData("bawah","kiri",3);
+  buatData("bawah","kanan",4);
+
+  /* =========================================================
+     2. THREE.JS — PANGGUNG UTAMA
+     ========================================================= */
+
+  var stageWrap = document.getElementById('stageWrap');
+  var mainCanvas = document.getElementById('mainCanvas');
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.5, 600);
+
+  var renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({ canvas:mainCanvas, antialias:true, alpha:true });
+  }catch(e){
+    stageWrap.innerHTML = '<p style="color:#eee;padding:24px;font-family:sans-serif">Maaf, perangkat/peramban ini tidak mendukung WebGL untuk menampilkan model 3D.</p>';
+    return;
+  }
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+
+  scene.add(new THREE.HemisphereLight(0xbfe3df, 0x102023, 0.75));
+  var keyLight = new THREE.DirectionalLight(0xfff2dc, 1.0);
+  keyLight.position.set(45,70,55);
+  scene.add(keyLight);
+  var fillLight = new THREE.DirectionalLight(0x8fd6cf, 0.4);
+  fillLight.position.set(-60,25,-35);
+  scene.add(fillLight);
+
+  var archGroup = new THREE.Group();
+  scene.add(archGroup);
+  var upperGroup = new THREE.Group();
+  var lowerGroup = new THREE.Group();
+  archGroup.add(upperGroup, lowerGroup);
+
+  /* ---- konstanta geometri lengkung rahang ---- */
+  var ANGLE_STEP = 14 * Math.PI/180;
+  var ARCH_RX = 30;
+  var ARCH_RZ = 32;
+  var UPPER_Y = 16;
+  var LOWER_Y = -16;
+
+  var TYPE_GEOM = {
+    incisor:  { gum:2.6, tip:1.5, height:8.5, depth:0.55, seg:4 },
+    canine:   { gum:2.5, tip:0.35,height:9.5, depth:0.8,  seg:4 },
+    premolar: { gum:3.0, tip:2.6, height:7.3, depth:1.0,  seg:8 },
+    molar:    { gum:3.9, tip:3.5, height:6.8, depth:1.0,  seg:8 }
+  };
+  var SIZE_SCALE  = [1.0,0.85,1.05,0.95,0.92,1.16,1.06,0.82];
+  var ROOT_FACTOR = [1.45,1.4,1.6,1.15,1.1,0.9,0.85,0.75];
+
+  var crownColorBase = 0xF4ECD8;
+  var rootColorBase  = 0xE3CFA0;
+  var gumColor       = 0xC97B82;
+
+  var pickables = []; // semua mesh yang bisa diklik
+
+  function buatAkar(parent, radius, height, crownDir, offsetX, offsetZ, mat){
+    var geo = new THREE.ConeGeometry(radius, height, 6);
+    var mesh = new THREE.Mesh(geo, mat);
+    if(crownDir>0){
+      mesh.rotation.x = Math.PI;
+      mesh.position.set(offsetX, -height/2, offsetZ);
+    } else {
+      mesh.position.set(offsetX, height/2, offsetZ);
+    }
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function buatGigi(data){
+    var g = TYPE_GEOM[data.type];
+    var scale = SIZE_SCALE[data.idx];
+    var crownDir = data.arch==="bawah" ? 1 : -1; // bawah: mahkota ke atas(+Y) | atas: mahkota ke bawah(-Y)
+
+    var crownHeight = g.height * scale;
+    var gumR = g.gum * scale;
+    var tipR = g.tip * scale;
+
+    var group = new THREE.Group();
+
+    var crownMat = new THREE.MeshStandardMaterial({ color:crownColorBase, roughness:0.42, metalness:0.04 });
+    var rootMat  = new THREE.MeshStandardMaterial({ color:rootColorBase,  roughness:0.6,  metalness:0.02 });
+
+    // mahkota: radiusTop/radiusBottom ditukar tergantung arah, agar "ujung" selalu lebih sempit
+    var radiusTop    = crownDir>0 ? tipR : gumR;
+    var radiusBottom = crownDir>0 ? gumR : tipR;
+    var crownGeo = new THREE.CylinderGeometry(radiusTop, radiusBottom, crownHeight, g.seg);
+    var crownMesh = new THREE.Mesh(crownGeo, crownMat);
+    crownMesh.scale.z = g.depth;
+    crownMesh.position.y = crownDir * crownHeight/2;
+    group.add(crownMesh);
+
+    // taring: bentuk runcing tunggal (kerucut) menggantikan silinder datar
+    if(data.type==="canine"){
+      var coneGeo = new THREE.ConeGeometry(gumR*0.95, crownHeight, g.seg);
+      crownMesh.geometry.dispose();
+      crownMesh.geometry = coneGeo;
+      if(crownDir>0){ crownMesh.rotation.x = Math.PI; }
+    }
+
+    // cusp (tonjolan) untuk premolar & molar
+    var cuspMeshes = [];
+    if(data.cuspCount>0 && data.type!=="canine"){
+      var n = data.cuspCount;
+      var cuspR = gumR*0.26;
+      var ringR = gumR*0.45;
+      var topY = crownDir * crownHeight * 0.86;
+      for(var c=0;c<n;c++){
+        var ang = (c/n)*Math.PI*2 + Math.PI/4;
+        var cx = Math.cos(ang)*ringR;
+        var cz = Math.sin(ang)*ringR*g.depth;
+        var cuspGeo = new THREE.SphereGeometry(cuspR, 10, 8);
+        var cuspMesh = new THREE.Mesh(cuspGeo, crownMat);
+        cuspMesh.position.set(cx, topY, cz);
+        group.add(cuspMesh);
+        cuspMeshes.push(cuspMesh);
+      }
+    }
+
+    // akar
+    var rootHeight = crownHeight * ROOT_FACTOR[data.idx];
+    var rootMeshes = [];
+    if(data.rootCount<=1){
+      rootMeshes.push(buatAkar(group, gumR*0.62, rootHeight, crownDir, 0, 0, rootMat));
+    } else if(data.rootCount===2){
+      var off = gumR*0.55;
+      rootMeshes.push(buatAkar(group, gumR*0.46, rootHeight*0.95, crownDir,  off, 0, rootMat));
+      rootMeshes.push(buatAkar(group, gumR*0.46, rootHeight*0.95, crownDir, -off, 0, rootMat));
+    } else {
+      var rr = gumR*0.5;
+      rootMeshes.push(buatAkar(group, gumR*0.4, rootHeight*0.9, crownDir,  rr,  rr*0.6, rootMat));
+      rootMeshes.push(buatAkar(group, gumR*0.4, rootHeight*0.9, crownDir, -rr,  rr*0.6, rootMat));
+      rootMeshes.push(buatAkar(group, gumR*0.42, rootHeight*0.95, crownDir, 0, -rr*0.9, rootMat));
+    }
+
+    group.userData.toothId = data.id;
+    group.traverse(function(obj){ if(obj.isMesh){ obj.userData.toothId = data.id; } });
+
+    data.group = group;
+    data.materials = [crownMat, rootMat];
+    return group;
+  }
+
+  function tempatkanGigi(data){
+    var base = data.idx * ANGLE_STEP;
+    var signed = data.side==="kanan" ? base : -base;
+    var x = ARCH_RX * Math.sin(signed);
+    var z = ARCH_RZ * (Math.cos(signed) - 1);
+    var y = data.arch==="atas" ? UPPER_Y : LOWER_Y;
+
+    var group = buatGigi(data);
+    group.position.set(x,y,z);
+    group.rotation.y = signed;
+
+    var target = data.arch==="atas" ? upperGroup : lowerGroup;
+    target.add(group);
+
+    group.traverse(function(obj){ if(obj.isMesh) pickables.push(obj); });
+  }
+
+  GIGI_LIST.forEach(tempatkanGigi);
+
+  // gusi: dua cincin (atas & bawah) mengikuti lengkung gigi
+  function buatGusi(y, crownDir){
+    var gumMat = new THREE.MeshStandardMaterial({ color:gumColor, roughness:0.65, metalness:0.02 });
+    var geo = new THREE.TorusGeometry(ARCH_RX*0.92, 4.2, 10, 48, Math.PI*1.62);
+    var mesh = new THREE.Mesh(geo, gumMat);
+    mesh.rotation.x = Math.PI/2;
+    mesh.rotation.z = Math.PI/2 + (Math.PI*1.62)/2;
+    mesh.position.set(0, y - crownDir*3.2, -ARCH_RZ*0.18);
+    mesh.scale.set(1,1, (ARCH_RZ/ARCH_RX)*0.78);
+    return mesh;
+  }
+  archGroup.add(buatGusi(UPPER_Y, -1));
+  archGroup.add(buatGusi(LOWER_Y, 1));
+
+  /* ---- kontrol kamera (orbit manual sederhana) ---- */
+  var camTarget = new THREE.Vector3(0,0,-8);
+  var desiredTarget = camTarget.clone();
+  var azimuth = 0.35, polar = 1.05;
+  var radius = 95, desiredRadius = 95;
+  var isDragging = false, dragMoved = false, lastX=0, lastY=0;
+
+  function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+
+  function updateCamera(){
+    camera.position.x = camTarget.x + radius*Math.sin(polar)*Math.sin(azimuth);
+    camera.position.y = camTarget.y + radius*Math.cos(polar);
+    camera.position.z = camTarget.z + radius*Math.sin(polar)*Math.cos(azimuth);
+    camera.lookAt(camTarget);
+  }
+
+  var pointers = [];
+  var lastPinchDist = 0;
+
+  mainCanvas.addEventListener('pointerdown', function(e){
+    pointers.push(e);
+    if(pointers.length === 1){
+      isDragging = true; dragMoved = false;
+      lastX = e.clientX; lastY = e.clientY;
+    }
+    try{ mainCanvas.setPointerCapture(e.pointerId); }catch(err){}
+  });
+
+  mainCanvas.addEventListener('pointermove', function(e){
+    var idx = -1;
+    for(var i=0; i<pointers.length; i++) { if(pointers[i].pointerId === e.pointerId) { idx = i; break; } }
+    if(idx !== -1) pointers[idx] = e;
+
+    if(pointers.length === 2){
+      var p1 = pointers[0], p2 = pointers[1];
+      var dist = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
+      if(lastPinchDist > 0){
+        var deltaDist = dist - lastPinchDist;
+        desiredRadius = clamp(desiredRadius - deltaDist * 0.3, 24, 140);
+        dragMoved = true;
+      }
+      lastPinchDist = dist;
+    } else if(pointers.length === 1 && isDragging){
+      var dx = e.clientX-lastX, dy = e.clientY-lastY;
+      if(Math.abs(dx)+Math.abs(dy) > 3) dragMoved = true;
+      azimuth -= dx*0.0055;
+      polar = clamp(polar - dy*0.0055, 0.32, 1.48);
+      lastX = e.clientX; lastY = e.clientY;
+    } else if(pointers.length === 0){
+      handleHover(e);
+    }
+  });
+
+  function removePointer(e){
+    var newPointers = [];
+    for(var i=0; i<pointers.length; i++) { if(pointers[i].pointerId !== e.pointerId) { newPointers.push(pointers[i]); } }
+    pointers = newPointers;
+    if(pointers.length < 2) {
+      lastPinchDist = 0;
+      if(pointers.length === 1) {
+        lastX = pointers[0].clientX;
+        lastY = pointers[0].clientY;
+      }
+    }
+    if(pointers.length === 0) isDragging = false;
+  }
+
+  window.addEventListener('pointerup', function(e){
+    if(isDragging && !dragMoved && pointers.length === 1 && pointers[0].pointerId === e.pointerId){ handleClick(e); }
+    removePointer(e);
+  });
+  window.addEventListener('pointercancel', removePointer);
+  mainCanvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    desiredRadius = clamp(desiredRadius + e.deltaY*0.07, 24, 140);
+  }, { passive:false });
+
+  var raycaster = new THREE.Raycaster();
+  var ndc = new THREE.Vector2();
+  var hoverLabel = document.getElementById('hoverLabel');
+  var hoveredId = null;
+
+  function pickAt(clientX, clientY){
+    var rect = mainCanvas.getBoundingClientRect();
+    ndc.x = ((clientX-rect.left)/rect.width)*2 - 1;
+    ndc.y = -((clientY-rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    var hits = raycaster.intersectObjects(pickables, false);
+    if(hits.length){ return hits[0].object.userData.toothId; }
+    return null;
+  }
+
+  function handleHover(e){
+    var id = pickAt(e.clientX, e.clientY);
+    if(id !== hoveredId){
+      hoveredId = id;
+      mainCanvas.style.cursor = id ? 'pointer' : 'grab';
+      hoverLabel.textContent = id ? ('FDI '+id+' \u00b7 '+GIGI[id].name) : '';
+    }
+  }
+
+  function handleClick(e){
+    var id = pickAt(e.clientX, e.clientY);
+    if(id){ selectTooth(id, true); }
+  }
+
+  document.getElementById('resetView').addEventListener('click', function(){
+    desiredTarget.set(0,0,-8);
+    desiredRadius = 95;
+    azimuth = 0.35; polar = 1.05;
+  });
+
+  /* ---- saring rahang ---- */
+  var archFilter = document.getElementById('archFilter');
+  archFilter.addEventListener('click', function(e){
+    var btn = e.target.closest('button'); if(!btn) return;
+    var mode = btn.dataset.arch;
+    Array.prototype.forEach.call(archFilter.querySelectorAll('button'), function(b){
+      b.setAttribute('aria-pressed', b===btn ? 'true':'false');
+    });
+    upperGroup.visible = (mode==="semua" || mode==="atas");
+    lowerGroup.visible = (mode==="semua" || mode==="bawah");
+  });
+
+  /* =========================================================
+     3. PANEL DETAIL + MINI VIEWER
+     ========================================================= */
+
+  var miniCanvas = document.getElementById('miniCanvas');
+  var miniScene = new THREE.Scene();
+  var miniCamera = new THREE.PerspectiveCamera(38, 1, 0.5, 200);
+  var miniRenderer = new THREE.WebGLRenderer({ canvas:miniCanvas, antialias:true, alpha:true });
+  miniRenderer.setClearColor(0x000000,0);
+  miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  miniScene.add(new THREE.HemisphereLight(0xbfe3df,0x102023,0.85));
+  var miniKey = new THREE.DirectionalLight(0xfff2dc,1.0);
+  miniKey.position.set(20,30,25);
+  miniScene.add(miniKey);
+  var miniGroup = null;
+
+  function rebuildMini(data){
+    if(miniGroup){
+      miniScene.remove(miniGroup);
+      miniGroup.traverse(function(o){ if(o.isMesh){ o.geometry.dispose(); } });
+    }
+    // bangun ulang gigi yang sama, berdiri tegak & terisolasi (akar tampak penuh)
+    var clone = {
+      id:data.id, idx:data.idx, arch:"bawah", side:data.side,
+      type:data.type, rootCount:data.rootCount, cuspCount:data.cuspCount
+    };
+    miniGroup = buatGigi(clone);
+    var g = TYPE_GEOM[clone.type];
+    var ch = g.height*SIZE_SCALE[clone.idx];
+    miniGroup.position.y = -ch*0.35;
+    miniScene.add(miniGroup);
+
+    var dist = 17;
+    miniCamera.position.set(0, ch*0.25, dist);
+    miniCamera.lookAt(0, ch*0.1, 0);
+  }
+
+  function resizeMini(){
+    var w = miniCanvas.clientWidth || 104, h = miniCanvas.clientHeight || 104;
+    miniRenderer.setSize(w,h,false);
+    miniCamera.aspect = w/h;
+    miniCamera.updateProjectionMatrix();
+  }
+
+  /* ---- elemen panel ---- */
+  var pId = document.getElementById('pId');
+  var pName = document.getElementById('pName');
+  var pLatin = document.getElementById('pLatin');
+  var pMeta = document.getElementById('pMeta');
+  var pRoots = document.getElementById('pRoots');
+  var pCusps = document.getElementById('pCusps');
+  var pType = document.getElementById('pType');
+  var pErupsi = document.getElementById('pErupsi');
+  var pFungsi = document.getElementById('pFungsi');
+
+  var selectedId = null;
+
+  function setHighlight(id, on){
+    var data = GIGI[id]; if(!data) return;
+    data.materials.forEach(function(m){
+      m.emissive = new THREE.Color(on ? 0x6FD3C7 : 0x000000);
+      m.emissiveIntensity = on ? 0.55 : 0;
+    });
+  }
+
+  function updateBadges(id){
+    Array.prototype.forEach.call(document.querySelectorAll('.tooth-badge'), function(b){
+      b.setAttribute('aria-pressed', (+b.dataset.id===id) ? 'true':'false');
+    });
+  }
+
+  function selectTooth(id, animate){
+    var data = GIGI[id]; if(!data) return;
+    if(selectedId!=null) setHighlight(selectedId,false);
+    selectedId = id;
+    setHighlight(id,true);
+    updateBadges(id);
+
+    pId.textContent = 'FDI '+id;
+    pName.textContent = data.name;
+    pLatin.textContent = data.latin;
+    pMeta.textContent = 'Rahang '+(data.arch==='atas'?'Atas':'Bawah')+' \u00b7 '+(data.side==='kanan'?'Kanan':'Kiri')+' \u00b7 '+data.typeLabel;
+    pRoots.textContent = data.rootsLabel;
+    pCusps.textContent = data.cuspsLabel;
+    pType.textContent = data.typeLabel.split(' (')[0];
+    pErupsi.textContent = data.erupsi;
+    pFungsi.textContent = data.fungsi;
+
+    rebuildMini(data);
+    resizeMini();
+
+    if(animate){
+      var world = new THREE.Vector3();
+      data.group.getWorldPosition(world);
+      desiredTarget.copy(world);
+      desiredTarget.y *= 0.45;
+      desiredTarget.z *= 0.7;
+      desiredRadius = 30;
+    }
+  }
+
+  /* ---- bagan odontogram (FDI, urutan klinis standar) ---- */
+  function idsTurun(q){ var r=[]; for(var n=8;n>=1;n--) r.push(q*10+n); return r; }
+  function idsNaik(q){ var r=[]; for(var n=1;n<=8;n++) r.push(q*10+n); return r; }
+
+  function renderRow(containerId, leftIds, rightIds){
+    var el = document.getElementById(containerId);
+    var html = '';
+    leftIds.forEach(function(id){ html += badgeHtml(id); });
+    html += '<span class="midline-tick" aria-hidden="true"></span>';
+    rightIds.forEach(function(id){ html += badgeHtml(id); });
+    el.innerHTML = html;
+  }
+  function badgeHtml(id){
+    return '<button class="tooth-badge mono" data-id="'+id+'" aria-pressed="false" title="'+GIGI[id].name+'">'+id+'</button>';
+  }
+  renderRow('rowUpper', idsTurun(1), idsNaik(2));
+  renderRow('rowLower', idsTurun(4), idsNaik(3));
+
+  document.getElementById('rowUpper').addEventListener('click', badgeClick);
+  document.getElementById('rowLower').addEventListener('click', badgeClick);
+  function badgeClick(e){
+    var btn = e.target.closest('.tooth-badge'); if(!btn) return;
+    selectTooth(+btn.dataset.id, true);
+  }
+
+  /* =========================================================
+     4. UKURAN & LOOP ANIMASI
+     ========================================================= */
+
+  function resizeMain(){
+    var w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+    renderer.setSize(w,h,false);
+    camera.aspect = w/Math.max(h,1);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', function(){ resizeMain(); resizeMini(); });
+  resizeMain();
+  resizeMini();
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function animate(){
+    requestAnimationFrame(animate);
+
+    camTarget.lerp(desiredTarget, 0.09);
+    radius += (desiredRadius-radius)*0.09;
+    updateCamera();
+
+    GIGI_LIST.forEach(function(d){
+      if(!d.group) return;
+      var targetScale = (d.id===selectedId) ? 1.07 : 1.0;
+      var s = d.group.scale.x + (targetScale-d.group.scale.x)*0.18;
+      d.group.scale.set(s,s,s);
+    });
+
+    if(miniGroup && !reduceMotion){ miniGroup.rotation.y += 0.0075; }
+
+    renderer.render(scene, camera);
+    miniRenderer.render(miniScene, miniCamera);
+  }
+
+  // pilihan awal: gigi seri tengah atas kanan (FDI 11)
+  selectTooth(11, false);
+  animate();
+
+})();
+</script>
+</body>
+</html>
